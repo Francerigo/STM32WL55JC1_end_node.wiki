@@ -48,7 +48,7 @@ typedef enum
 
 ```
 
-## Tasks insertion
+## Register a Task
 
 In `LoRaWAN > App > lora_app.c` different functions interface with the sequencer operation. When executing the main, `MX_LoRaWAN_Init();` calls `LoRaWAN_Init(void)`, which registers the tasks by proceeding as follows:
 
@@ -83,9 +83,10 @@ void UTIL_SEQ_RegTask(UTIL_SEQ_bm_t TaskId_bm, uint32_t Flags, void (*Task)( voi
 
 ```
 
-Note that `CFG_SEQ_Task_LmHandlerProcess = 0`, `CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent = 1`, `CFG_SEQ_Task_LoRaStoreContextEvent = 2`, `CFG_SEQ_Task_LoRaStopJoinEvent = 3` are the ones defined in `Core > Inc > utilities_def.h`.
-They are passed to the function `void UTIL_SEQ_RegTask(UTIL_SEQ_bm_t TaskId_bm, uint32_t Flags, void (*Task)( void ))` as task ID.
-By doing `1 << your_task_ID` you give as input to the function a `uint32_t` value which is a bit mask created by shifting the binary value 1 to the left by the task ID. So if:
+* Task IDs are passed to the function `void UTIL_SEQ_RegTask(UTIL_SEQ_bm_t TaskId_bm, uint32_t Flags, void (*Task)( void ))`.
+* By doing `1 << your_task_ID`, the result is a `uint32_t` bitmask created by shifting the binary value 1 to the left by the task ID. 
+
+In this case:
 
 * CFG_SEQ_Task_LmHandlerProcess = 0:
 (1 << 0) equals 1 (0x0001 in hexadecimal, 00000000000000000000000000000001 in binary).
@@ -101,9 +102,9 @@ By doing `1 << your_task_ID` you give as input to the function a `uint32_t` valu
 
 This bit mask indicates which task is being registered, with each bit corresponding to a specific task.
 
-`UTIL_SEQ_RFU` is defined as 0 and serves as flag. The Flags parameter is present to allow for future expansion or configuration options. In the current implementation, it's deliberately not used as indicated by the line `(void)Flags;` but it exists so that if later versions of the sequencer require additional flags to modify task behavior.
+* `UTIL_SEQ_RFU` is defined as 0 and serves as flag. The Flags parameter is present to allow for future expansion or configuration options. In the current implementation, it's deliberately not used as indicated by the line `(void)Flags;` but it exists so that if later versions of the sequencer require additional flags to modify task behavior.
 
-Finally, the third parameter is a pointer to the Task function, which feeds `TaskCb[SEQ_BitPosition(TaskId_bm)] = Task;`.
+* Finally, the third parameter is a pointer to the Task function, which feeds `TaskCb[SEQ_BitPosition(TaskId_bm)] = Task;`.
 
 `SEQ_BitPosition(TaskId_bm)` returns the position of the first bit set to 1, and is implemented as:
 
@@ -130,7 +131,7 @@ uint32_t lvalue = Value;
 
 The number of the first bit different from 0, which was set by the bitmask we calculated, is used as index for the buffer TaskCb, defined as `static void (*TaskCb[UTIL_SEQ_CONF_TASK_NBR])( void );`. This declaration creates a static array of function pointers named TaskCb. As it's static, the array has internal linkage, so it is only visible within the file where it's declared. It is an array with `UTIL_SEQ_CONF_TASK_NBR` elements. Each element is a pointer to a function that takes no arguments (void) and returns void.
 
-## Tasks queuing
+## Set a Task
 
 Whenever an interrupt occurs, the sequencer calls the function `UTIL_SEQ_SetTask()`, which marks a specific task as pending and assigns it a priority. Each task is identified by a bit in a 32-bit bitmask and must be associated with a priority level. Here's a detailed explanation:
 
@@ -198,7 +199,7 @@ if (EventType == TX_ON_TIMER)
 
 When `OnTxTimerEvent` is called, it calls `UTIL_SEQ_SetTask((1 << CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent), CFG_SEQ_Prio_0);`. It sets the bit associated with the task sendTxData (which has TaskID `CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent`) in the 32 bit value `.priority`, in the `TaskPrio` array in position `CFG_SEQ_Prio_0`, which is 0 ( = highest priority). the `.round_robin` field is not yet modified. At this point we are ok to start the task execution!
 
-## Tasks execution
+## Execute a Task
 
 Let's assume the main starts executing. After the initialization phase, the process shifts to 
 ```c
