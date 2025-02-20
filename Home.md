@@ -164,14 +164,43 @@ More in detail, we have an array `TaskPrio`, composed of two-fielded elements. W
 
 ![sequencer](https://github.com/user-attachments/assets/75dcdb98-59d2-40f4-b11d-3e5dfe7fabd1)
 
-
 The `Task_Prio` is evaluated by the sequencer only when a function has finished. If several functions are pending at any one time, the one with the highest priority (0) is executed.
 
+The setTask function is called through interrupts, which may be due to the internal timer or to external events, depending on what the user has set. Let's analyze the case in which they are called by the internal timer interrupt. 
+```c
+static void OnTxTimerEvent(void *context)
+{
+  /* USER CODE BEGIN OnTxTimerEvent_1 */
 
+  /* USER CODE END OnTxTimerEvent_1 */
+  UTIL_SEQ_SetTask((1 << CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent), CFG_SEQ_Prio_0);
+
+  /*Wait for next tx slot*/
+  UTIL_TIMER_Start(&TxTimer);
+  /* USER CODE BEGIN OnTxTimerEvent_2 */
+
+  /* USER CODE END OnTxTimerEvent_2 */
+}
+```
+
+This function is called because inside `LoRaWAN_Init` a timer is set as:
+
+```c
+...
+if (EventType == TX_ON_TIMER)
+  {
+    /* send every time timer elapses */
+    UTIL_TIMER_Create(&TxTimer, TxPeriodicity, UTIL_TIMER_ONESHOT, OnTxTimerEvent, NULL);
+    UTIL_TIMER_Start(&TxTimer);
+  }
+...
+```
+
+When `OnTxTimerEvent` is called, it calls `UTIL_SEQ_SetTask((1 << CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent), CFG_SEQ_Prio_0);`. It sets the bit associated with the task sendTxData (which has TaskID `CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent`) in the 32 bit value `.priority`, in the `TaskPrio` array in position `CFG_SEQ_Prio_0`, which is 0 ( = highest priority). the `.round_robin` field is not yet modified. At this point we are ok to start the task execution!
 
 ## Tasks execution
 
-At this point, tasks are registered after initialization, and inserted into the tasks array. When the main is executed, after the initialization phase, the process shifts to 
+Let's assume the main starts executing. After the initialization phase, the process shifts to 
 ```c
   while (1)
   {
