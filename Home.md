@@ -86,27 +86,29 @@ void UTIL_SEQ_RegTask(UTIL_SEQ_bm_t TaskId_bm, uint32_t Flags, void (*Task)( voi
 }
 
 ```
+Let's analyze the three input parameters to the function `void UTIL_SEQ_RegTask(UTIL_SEQ_bm_t TaskId_bm, uint32_t Flags, void (*Task)( void ))`:
 
-* Task IDs are passed to the function `void UTIL_SEQ_RegTask(UTIL_SEQ_bm_t TaskId_bm, uint32_t Flags, void (*Task)( void ))`.
-* By doing `1 << your_task_ID`, the result is a `uint32_t` bitmask created by shifting the binary value 1 to the left by the task ID. 
+* The first parameter is related to Task IDs. 
+> * By doing `1 << your_task_ID`, the result is a `uint32_t` bitmask created by shifting the binary value 1 to the left by the task ID. 
 
-In this case:
+> In this case:
 
-* CFG_SEQ_Task_LmHandlerProcess = 0:
-(1 << 0) equals 1 (0x0001 in hexadecimal, 00000000000000000000000000000001 in binary).
+> * CFG_SEQ_Task_LmHandlerProcess = 0:
+> (1 << 0) equals 1 (0x0001 in hexadecimal, 00000000000000000000000000000001 in binary).
 
-* CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent = 1:
-(1 << 1) equals 2 (0x0002, 0000000000000000000000000000010).
+> * CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent = 1:
+> (1 << 1) equals 2 (0x0002, 0000000000000000000000000000010).
 
-* CFG_SEQ_Task_LoRaStoreContextEvent = 2:
-(1 << 2) equals 4 (0x0004, 0000000000000000000000000000100).
+> * CFG_SEQ_Task_LoRaStoreContextEvent = 2:
+> (1 << 2) equals 4 (0x0004, 0000000000000000000000000000100).
 
-* CFG_SEQ_Task_LoRaStopJoinEvent = 3:
-(1 << 3) equals 8 (0x0008, 0000000000000000000000000001000).
+> * CFG_SEQ_Task_LoRaStopJoinEvent = 3:
+> (1 << 3) equals 8 (0x0008, 0000000000000000000000000001000).
 
-This bit mask indicates which task is being registered, with each bit corresponding to a specific task.
+> This bit mask indicates which task is being registered, with each bit corresponding to a specific task.
 
-* `UTIL_SEQ_RFU` is defined as 0 and serves as flag. The Flags parameter is present to allow for future expansion or configuration options. In the current implementation, it's deliberately not used as indicated by the line `(void)Flags;` but it exists so that if later versions of the sequencer require additional flags to modify task behavior.
+* The second (`UTIL_SEQ_RFU`) is defined as 0 and serves as flag. 
+> The Flags parameter is present to allow for future expansion or configuration options. In the current implementation, it's deliberately not used as indicated by the line `(void)Flags;` but it exists so that if later versions of the sequencer require additional flags to modify task behavior.
 
 * Finally, the third parameter is a pointer to the Task function, which feeds `TaskCb[SEQ_BitPosition(TaskId_bm)] = Task;`.
 
@@ -133,11 +135,11 @@ uint32_t lvalue = Value;
 }
 ```
 
-The number of the first bit different from 0, which was set by the bitmask we calculated, is used as index for the buffer TaskCb, defined as `static void (*TaskCb[UTIL_SEQ_CONF_TASK_NBR])( void );`. This declaration creates a static array of function pointers named TaskCb. As it's static, the array has internal linkage, so it is only visible within the file where it's declared. It is an array with `UTIL_SEQ_CONF_TASK_NBR` elements. Each element is a pointer to a function that takes no arguments (void) and returns void.
+> The number of the first bit different from 0, which was set by the bitmask we calculated, is used as index for the buffer TaskCb, defined as `static void (*TaskCb[UTIL_SEQ_CONF_TASK_NBR])( void );`. This declaration creates a static array of function pointers named `TaskCb`. As it's static, the array has internal linkage, so it is only visible within the file where it's declared. It is an array with a number of `UTIL_SEQ_CONF_TASK_NBR` elements. Each element is a pointer to a function that takes no arguments (void) and returns void.
 
 ## Set a Task
 
-Whenever an interrupt occurs, the sequencer calls the function `UTIL_SEQ_SetTask()`, which marks a specific task as pending and assigns it a priority. Each task is identified by a bit in a 32-bit bitmask and must be associated with a priority level. Here's a detailed explanation:
+Whenever an interrupt occurs, the sequencer calls the function `UTIL_SEQ_SetTask()`, which marks a specific task as pending and assigns it a priority. Each task is identified by a bit in a 32-bit bitmask and must be associated with a priority level.
 
 ```c
 void UTIL_SEQ_SetTask( UTIL_SEQ_bm_t TaskId_bm , uint32_t Task_Prio )
@@ -152,9 +154,11 @@ void UTIL_SEQ_SetTask( UTIL_SEQ_bm_t TaskId_bm , uint32_t Task_Prio )
   return;
 }
 ```
-The function first enters a critical section to ensure that the update to shared variables is atomic. `TaskSet` is a global 32-bit bitmask (of type `UTIL_SEQ_bm_t`) where each bit represents whether a task is pending (1 if the Task is pending, 0 if not).
+The function first enters a critical section to ensure that the update to shared variables is atomic. 
 
-The array `TaskPrio` holds task priority information. Each element corresponds to a specific priority level and is of type `UTIL_SEQ_Priority_t`. The structure `UTIL_SEQ_Priority_t` contains two fields, as its defined as: 
+* `TaskSet` is a global 32-bit bitmask (of type `UTIL_SEQ_bm_t`) where each bit represents whether a task is pending (1 if the Task is pending, 0 if not).
+
+* The array `TaskPrio` holds task priority information. Each element corresponds to a specific priority level and is of type `UTIL_SEQ_Priority_t`. The structure `UTIL_SEQ_Priority_t` contains two fields, as its defined as: 
 ```c
 typedef struct
 {
@@ -165,13 +169,11 @@ typedef struct
 
 By executing `TaskPrio[Task_Prio].priority |= TaskId_bm;`, the function marks the task as pending within the priority level provided by `Task_Prio`.
 
-More in detail, we have an array `TaskPrio`, composed of two-fielded elements. We are taking the .priority 32 bit value in position `Task_Prio` (e.g., if `Task_Prio = 1`, we are looking into the `UTIL_SEQ_Priority_t;` element inserted at index 1). By doing an OR with the bitmask (containing which tasks are to be executed), we set the `.priority` field equal to which tasks need to be executed at that priority. A graphical representation is provided here.
+> More in detail: we have an array `TaskPrio`, composed of two-fielded elements. We are taking the `.priority` 32 bit value in position `Task_Prio` (e.g., if `Task_Prio = 1`, we are looking into the `UTIL_SEQ_Priority_t;` element inserted at index 1). By doing an OR with the bitmask (containing which tasks are to be executed), we set the `.priority` field equal to which tasks need to be executed at that priority. A graphical representation is provided here.
 
 ![sequencer](https://github.com/user-attachments/assets/75dcdb98-59d2-40f4-b11d-3e5dfe7fabd1)
 
-The `Task_Prio` is evaluated by the sequencer only when a function has finished. If several functions are pending at any one time, the one with the highest priority (0) is executed.
-
-The setTask function is called through interrupts, which may be due to the internal timer or to external events, depending on what the user has set. Let's analyze the case in which they are called by the internal timer interrupt. 
+The function to set tasks is called through interrupts, which may be due to the internal timer or to external events, depending on what the user has set. Let's analyze the case in which they are called by the internal timer interrupt. 
 ```c
 static void OnTxTimerEvent(void *context)
 {
@@ -201,7 +203,9 @@ if (EventType == TX_ON_TIMER)
 ...
 ```
 
-When `OnTxTimerEvent` is called, it calls `UTIL_SEQ_SetTask((1 << CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent), CFG_SEQ_Prio_0);`. It sets the bit associated with the task sendTxData (which has TaskID `CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent`) in the 32 bit value `.priority`, in the `TaskPrio` array in position `CFG_SEQ_Prio_0`, which is 0 ( = highest priority). the `.round_robin` field is not yet modified. At this point we are ok to start the task execution!
+* When `OnTxTimerEvent` is called, it calls `UTIL_SEQ_SetTask((1 << CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent), CFG_SEQ_Prio_0);`. 
+* It sets the bit associated with the task `sendTxData` (which has TaskID `CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent`) in the 32 bit value `.priority`, in the `TaskPrio` array in position `CFG_SEQ_Prio_0`, which is 0 ( = highest priority). the `.round_robin` field is not yet modified. 
+* At this point we are ok to start the task execution!
 
 ## Execute a Task
 
@@ -228,7 +232,11 @@ The function `MX_LoRaWAN_Process();` is implemented as:
   /* USER CODE END MX_LoRaWAN_Process_2 */
 }
 ```
-And finally, the sequencer is called through `UTIL_SEQ_Run(UTIL_SEQ_DEFAULT);`. `UTIL_SEQ_DEFAULT` is the default value used to start the scheduling. This informs the sequencer that all tasks registered shall be considered. It is defined as `#define UTIL_SEQ_DEFAULT (~0U)`. The sequencer runs through:
+* `UTIL_SEQ_Run(UTIL_SEQ_DEFAULT);` starts the sequencer operation.
+ 
+> `UTIL_SEQ_DEFAULT` is the default value used to start the scheduling. This informs the sequencer that all tasks registered shall be considered. It is defined as `#define UTIL_SEQ_DEFAULT (~0U)`. 
+
+* The sequencer runs through:
 
 ```c
 void UTIL_SEQ_Run( UTIL_SEQ_bm_t Mask_bm )
@@ -363,7 +371,8 @@ super_mask_backup = SuperMask;
 SuperMask &= Mask_bm;
 ```
 * Backup: The current global mask (`SuperMask`) is saved. At first, `static UTIL_SEQ_bm_t SuperMask = UTIL_SEQ_ALL_BIT_SET;`, where `#define UTIL_SEQ_ALL_BIT_SET (~0U)`.
-* Update: The passed-in mask (`Mask_bm`) is ANDed with `SuperMask`. At first, both `Mask_bm` and `SuperMask` are defined as ~0U (which means NOT 0U -> 0xFFFFFFFF). Therefore, the AND operation just returns ~0U at the first iteration. Otherwise, if we would have passed a `Mask_bm` different from ~0U, the `SuperMask` value updates to the value of `Mask_bm`. (If this function is called in a nested manner, the mask becomes progressively more restrictive). 
+* Update: The passed-in mask (`Mask_bm`) is ANDed with `SuperMask`. 
+> At first, both `Mask_bm` and `SuperMask` are defined as `~0U` (which means NOT 0U -> 0xFFFFFFFF). Therefore, the AND operation just returns `~0U` at the first iteration. Otherwise, if we would have passed a `Mask_bm` different from `~0U`, the `SuperMask` value updates to the value of `Mask_bm`.
 
 ### Take Local Snapshots of Global State
 ```c
@@ -387,9 +396,10 @@ The loop continues while:
 Right after initialization:
 * At first, local_taskset = 0000.., local_taskmask = 1111.., SuperMask = 1111..
 * At first, local_evtset = 0000.., local_evtwaited = 0000..
-* Therefore, at first the loop is not executed 
+* Therefore, at first the loop is not executed, because no tasks are to be executed.
 
-As soon as the interrupt occurs, tasks are Set, as has been seen in the previous paragraph. When a Task is set for execution (through `UTIL_SEQ_SetTask`) `TaskSet` contains a bitmask representing all the tasks that are currently pending execution. Each bit in `local_taskset` corresponds to a specific task; if a bit is set (i.e., it is 1), it indicates that the corresponding task is scheduled to run. This means that, for example, having TaskSet = 0000000000000000000000000000010 means having to execute the task with TaskID = 2, which is `sendTxData`.
+As soon as an interrupt occurs, a Task is set for execution (through `UTIL_SEQ_SetTask`). `TaskSet` contains a bitmask representing all the tasks that are currently pending execution. 
+> Each bit in `local_taskset` corresponds to a specific task; if a bit is set (i.e., it is 1), it indicates that the corresponding task is scheduled to run. This means that, for example, having TaskSet = 0000000000000000000000000000010 means having to execute the task with TaskID = 2, which is `sendTxData`.
 
 ### Finding the Highest Priority Task
 
@@ -409,6 +419,8 @@ current_task_set = TaskPrio[counter].priority & local_taskmask & SuperMask;
 ```
 
 Combines the current priority level’s tasks with the task mask (which is TaskSet) and the super mask (which was put equal to the bitmask) to obtain the set of tasks that are eligible for execution.
+> * `TaskPrio[counter].priority` contains a bitmask representing the **subset of tasks present at that priority**
+> * `local_taskmask` contains the bitmask including **all tasks**.
 
 ### Round-Robin Mask Reset
 
@@ -419,22 +431,23 @@ if ((TaskPrio[counter].round_robin & current_task_set) == 0U)
 }
 ```
 The round-robin mask is used to ensure fairness when multiple tasks of the same priority are pending.
-If all tasks at this priority have already been executed (i.e., none are currently allowed by the round-robin mask), it resets the round-robin mask so that tasks can be executed again in a new round.
+> * When a round_robin bit is set, it means the task can be executed, and viceversa
+> * If all tasks at this priority have already been executed (i.e., none are currently allowed by the round-robin mask), it resets the round-robin mask so that tasks can be executed again in a new round.
 
 ### Selecting the Task to Execute
 
 ```c
 CurrentTaskIdx = (SEQ_BitPosition(current_task_set & TaskPrio[counter].round_robin));
 ```
-SEQ_BitPosition finds the bit index of the first eligible task in the bitmask (taking the round-robin restrictions into account).
-This index (CurrentTaskIdx) identifies which task function to execute next.
+> * `SEQ_BitPosition` finds the bit index of the first eligible task in the bitmask (taking the round-robin restrictions into account).
+> * This index (`CurrentTaskIdx`) identifies which task function to execute next.
 
 ### Updating the Round-Robin Mask
 
 ```c
 TaskPrio[counter].round_robin &= ~(1U << CurrentTaskIdx);
 ```
-After selecting a task, its corresponding bit is cleared in the round-robin mask so that the same task isn't immediately re-selected within the same round.
+> After selecting a task, its corresponding bit is cleared in the round-robin mask so that the same task isn't immediately re-selected within the same round.
 
 ### Removing the Task from the Pending List (Critical Section)
 
@@ -447,7 +460,7 @@ for (counter = UTIL_SEQ_CONF_PRIO_NBR; counter != 0U; counter--)
 }
 UTIL_SEQ_EXIT_CRITICAL_SECTION();
 ```
-A critical section is entered to ensure atomicity. The selected task is removed from the global pending task set (TaskSet). It is also removed from all priority masks to ensure it isn’t run again until it’s re-registered. The critical section is then exited.
+A critical section is entered to ensure atomicity. The selected task is removed from the global pending task set (`TaskSet`). It is also removed from all priority masks to ensure it isn’t run again until it’s re-registered. The critical section is then exited.
 
 ### Executing the Selected Task
 
@@ -498,21 +511,21 @@ if ((local_taskset & local_taskmask & SuperMask) == 0U)
 UTIL_SEQ_EXIT_CRITICAL_SECTION_IDLE();
 ```
 
-A critical section ensures that checking for pending tasks or events is done atomically. If there are no pending tasks (after applying the masks) and no awaited events, the sequencer calls `UTIL_SEQ_Idle()` to put the system into an idle state.
+> A critical section ensures that checking for pending tasks or events is done atomically. If there are no pending tasks (after applying the masks) and no awaited events, the sequencer calls `UTIL_SEQ_Idle()` to put the system into an idle state.
 
 ### Post-Idle Processing
 
 ```c
 UTIL_SEQ_PostIdle();
 ```
-After coming out of the idle state, a post-idle callback is invoked, which can perform any cleanup or further processing.
+> After coming out of the idle state, a post-idle callback is invoked, which can perform any cleanup or further processing.
 
 ### Restoring the Global Super Mask
 
 ```c
 SuperMask = super_mask_backup;
 ```
-The original SuperMask is restored to its previous value, ensuring that the global state is consistent for any outer (or future) calls.
+> The original SuperMask is restored to its previous value, ensuring that the global state is consistent for any outer (or future) calls.
 
 ### Function Exit
 
