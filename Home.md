@@ -47,6 +47,10 @@ typedef enum
 } CFG_SEQ_Task_Id_t;
 
 ```
+* `CFG_SEQ_Task_LmHandlerProcess = 0`
+* `CFG_SEQ_Task_LoRaSendOnTxTimerOrButtonEvent = 1`
+* `CFG_SEQ_Task_LoRaStoreContextEvent = 2`
+* `CFG_SEQ_Task_LoRaStopJoinEvent = 3`
 
 ## Register a Task
 
