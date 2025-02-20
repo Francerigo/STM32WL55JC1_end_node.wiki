@@ -132,8 +132,7 @@ The number of the first bit different from 0, which was set by the bitmask we ca
 
 ## Tasks queuing
 
-**TODO**
-`void UTIL_SEQ_SetTask( UTIL_SEQ_bm_t TaskId_bm , uint32_t Task_Prio )` requests the function associated with the task_id_bm to be executed. The task_prio is evaluated by the sequencer only when a function has finished. If several functions are pending at any one time, the one with the highest priority (0) is executed.
+Whenever an interrupt occurs, the sequencer calls the function `UTIL_SEQ_SetTask()`, which marks a specific task as pending and assigns it a priority. Each task is identified by a bit in a 32-bit bitmask and must be associated with a priority level. Here's a detailed explanation:
 
 ```c
 void UTIL_SEQ_SetTask( UTIL_SEQ_bm_t TaskId_bm , uint32_t Task_Prio )
@@ -148,6 +147,26 @@ void UTIL_SEQ_SetTask( UTIL_SEQ_bm_t TaskId_bm , uint32_t Task_Prio )
   return;
 }
 ```
+The function first enters a critical section to ensure that the update to shared variables is atomic. `TaskSet` is a global 32-bit bitmask (of type `UTIL_SEQ_bm_t`) where each bit represents whether a task is pending (1 if the Task is pending, 0 if not).
+
+The array `TaskPrio` holds task priority information. Each element corresponds to a specific priority level and is of type `UTIL_SEQ_Priority_t`. The structure `UTIL_SEQ_Priority_t` contains two fields, as its defined as: 
+```c
+typedef struct
+{
+  uint32_t priority;    /*!<bit field of the enabled task.          */
+  uint32_t round_robin; /*!<mask on the allowed task to be running. */
+} UTIL_SEQ_Priority_t;
+```
+
+By executing `TaskPrio[Task_Prio].priority |= TaskId_bm;`, the function marks the task as pending within the priority level provided by `Task_Prio`.
+
+More in detail, we have an array `TaskPrio`, composed of two-fielded elements. We are taking the .priority 32 bit value in position `Task_Prio` (e.g., if `Task_Prio = 1`, we are looking into the `UTIL_SEQ_Priority_t;` element inserted at index 1). By doing an OR with the bitmask (containing which tasks are to be executed), we set the `.priority` field equal to which tasks need to be executed at that priority. A graphical representation is provided here.
+
+
+
+The `Task_Prio` is evaluated by the sequencer only when a function has finished. If several functions are pending at any one time, the one with the highest priority (0) is executed.
+
+
 
 ## Tasks execution
 
