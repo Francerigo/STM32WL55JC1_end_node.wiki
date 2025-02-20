@@ -162,7 +162,7 @@ By executing `TaskPrio[Task_Prio].priority |= TaskId_bm;`, the function marks th
 
 More in detail, we have an array `TaskPrio`, composed of two-fielded elements. We are taking the .priority 32 bit value in position `Task_Prio` (e.g., if `Task_Prio = 1`, we are looking into the `UTIL_SEQ_Priority_t;` element inserted at index 1). By doing an OR with the bitmask (containing which tasks are to be executed), we set the `.priority` field equal to which tasks need to be executed at that priority. A graphical representation is provided here.
 
-
+![sequencer](https://github.com/user-attachments/assets/0fb6c2ea-3c96-46a0-aa6c-bf6c1f2cebf2)
 
 The `Task_Prio` is evaluated by the sequencer only when a function has finished. If several functions are pending at any one time, the one with the highest priority (0) is executed.
 
