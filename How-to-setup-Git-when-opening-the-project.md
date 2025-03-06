@@ -1,41 +1,59 @@
-Open Git Bash
+# How to Commit and Push Changes to a Specific Branch
 
-Go to your directory, which is generally C:\Users\your_user\git\your_folder
+## 1. Open Git Bash and Navigate to Your Project Directory
 
-You will see a line stating (other than the folder you are in) the branch in blue, where your are working.
+- **Open Git Bash.**
+- Navigate to your project directory, which is typically:
 
-Apri il terminale nella directory del progetto ed esegui:
+`C:\Users\your_user\git\your_folder`
 
-git branch
+- At the command prompt, you might see the current branch name displayed in blue next to the folder name.
 
-Il branch con l’asterisco (*) è quello su cui stai lavorando. Se non è il branch su cui vuoi mandare le modifiche, passa al branch desiderato.
+## 2. Check and Switch Branches
 
-Se devi spostarti su un branch esistente:
+- **Check your current branch:**
 
-git checkout nome-branch
+`git branch`
 
-Oppure, se vuoi creare un nuovo branch e passare subito ad esso:
+The branch with an asterisk (*) is the one you’re working on.
+- **Switch to an existing branch (if necessary):**
 
-git checkout -b nome-nuovo-branch
+`git checkout branch-name`
 
-2. Aggiungi le modifiche al repository locale
+- **Or create and switch to a new branch:**
 
-    Controlla quali file sono stati modificati:
+`git checkout -b new-branch-name`
 
-git status
 
-Se ti dice Untracked files vuol dire che alcuni files non sono tracciati, se vuoi tracciarli fai git add .
+## 3. Add Your Changes to the Local Repository
 
-Se vuoi aggiungere tutti i file modificati:
+- **Review modified files:**
 
-git add .
+`git status`
 
-In alternativa, puoi specificare singoli file:
+If you see "Untracked files," it means there are files not yet being tracked by Git.
+- **To track all modified files:**
 
-    git add percorso/del/file
+`git add .`
 
-3. Crea un commit
+Or, to add a specific file:
 
-    Scrivi un messaggio descrittivo che spieghi le modifiche apportate:
+`git add path/to/file`
 
-git commit -m "Descrizione delle modifiche apportate"
+
+## 4. Create a Commit
+
+- **Commit your changes with a descriptive message:**
+
+`git commit -m "Describe the changes you made"`
+
+
+## 5. Push Your Changes to the Remote Repository
+
+- **Ensure you are on the correct branch, then push:**
+
+`git push origin branch-name`
+
+Replace `branch-name` with your target branch (e.g., `main`, `master`, or another branch).
+
+This guide will help you integrate your code changes into your GitHub repository efficiently.
