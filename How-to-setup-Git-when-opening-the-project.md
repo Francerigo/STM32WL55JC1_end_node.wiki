@@ -1,59 +1,87 @@
 # How to Commit and Push Changes to a Specific Branch
 
 ## 1. Open Git Bash and Navigate to Your Project Directory
-
-- **Open Git Bash.**
-- Navigate to your project directory, which is typically:
-
-`C:\Users\your_user\git\your_folder`
-
-- At the command prompt, you might see the current branch name displayed in blue next to the folder name.
+- **Open Git Bash** (Windows) or Terminal (macOS/Linux).
+- Navigate to your project directory:
+`cd C:/Users/your_user/git/your_folder`
 
 ## 2. Check and Switch Branches
-
-- **Check your current branch:**
+- **Check your current branch**:
 
 `git branch`
 
-The branch with an asterisk (*) is the one you’re working on.
-- **Switch to an existing branch (if necessary):**
+  The active branch is marked with an asterisk (*).
 
+- **Switch to an existing branch**:
 `git checkout branch-name`
 
-- **Or create and switch to a new branch:**
-
+- **Create and switch to a new branch**:
 `git checkout -b new-branch-name`
 
-
 ## 3. Add Your Changes to the Local Repository
-
-- **Review modified files:**
+- **Review modified/untracked files**:
 
 `git status`
 
-If you see "Untracked files," it means there are files not yet being tracked by Git.
-- **To track all modified files:**
+- **To track all modified files**:
 
 `git add .`
 
-Or, to add a specific file:
+- **To add a specific file**:
 
 `git add path/to/file`
 
 
 ## 4. Create a Commit
-
-- **Commit your changes with a descriptive message:**
+- **Commit your changes with a descriptive message**:
 
 `git commit -m "Describe the changes you made"`
 
-
 ## 5. Push Your Changes to the Remote Repository
-
-- **Ensure you are on the correct branch, then push:**
+- **Ensure you are on the correct branch, then push**:
 
 `git push origin branch-name`
 
-Replace `branch-name` with your target branch (e.g., `main`, `master`, or another branch).
+## 6. If You Encounter an Error "Updates were rejected because the remote contains work that you do not have locally"
+### Steps to Resolve
 
-This guide will help you integrate your code changes into your GitHub repository efficiently.
+### 1. Fetch Remote Changes
+Update your local reference of the remote repository without modifying your working directory:
+
+`git fetch origin`
+
+### 2. Integrate Remote Changes
+You have two options to integrate remote changes into your local branch:
+
+#### Option A: Merge Remote Changes
+This method creates a merge commit if there are differences:
+
+`git pull origin <branch-name>`
+
+#### Option B: Rebase Your Local Changes
+This method applies your local commits on top of the remote branch, resulting in a linear history:
+
+`git pull --rebase origin <branch-name>`
+
+### 3. Resolve Conflicts (If Any)
+If conflicts occur during the merge or rebase, follow these steps:
+
+- Open the conflicting files: Manually edit the files to resolve differences.
+- Stage the resolved files:
+
+`git add <file-name>`
+
+Continue the process:
+- If using rebase:
+`git rebase --continue`
+- If using merge, complete the merge commit:
+`git commit`
+
+
+### 4. Push Your Changes
+After integrating the remote changes and resolving any conflicts, push your updated branch:
+
+`git push origin <branch-name>`
+
+
+
