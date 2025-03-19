@@ -1,5 +1,3 @@
-# Welcome to the STM32WL55JC1 End Node Wiki!
-
 ## Sequencer Overview
 
 The sequencer provides a **robust and efficient framework** for executing tasks in the background while ensuring low-power operation when the system is idle. It also implements a mechanism to **prevent race conditions** and includes an event-handling feature, allowing functions to wait for specific events triggered by interrupts.
