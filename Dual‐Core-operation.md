@@ -82,6 +82,55 @@ When `LmHandlerSend` is called (with `LMHANDLER_SEND_ID`):
 - **CM0+ Core:**  
   Manages the LoRa transmission independently. This separation allows the CM4 to perform measurement-related tasks without waiting for the radio transmission to complete.
 
+## Optimizing Power Consumption by Modifying Reception Windows
+
+To optimize power consumption, the user can prevent the two RX windows from being activated. This document explains how the reception windows work and how you can modify the behavior to disable one or both windows while still allowing subsequent transmissions.
+
+### How Reception Windows Work
+
+In LoRaWAN Class A, after each uplink transmission, the device opens two reception windows (RX1 and RX2) to listen for potential downlink messages:
+
+- **Reception Window Behavior:**
+  - At the beginning of each RX window, a timer is enabled.
+  - The device listens during this period for any downlink packets.
+  - If a packet is received, the callback function `OnRadioRxDone` is called.
+  - If no packet is received before the timer expires, `OnRadioRxTimeout` is triggered.
+  - Both functions update the reception parameters and then call `OnMacProcessNotify`.
+
+### Role of OnMacProcessNotify and LmHandlerProcess
+
+- **OnMacProcessNotify:**
+  - This function signals the MAC layer that a reception event (either a successful RX or a timeout) has occurred.
+  - It schedules the execution of the MAC processing routine in the sequencer.
+
+- **LmHandlerProcess:**
+  - Called by `OnMacProcessNotify`, `LmHandlerProcess` drives the LoRaMAC state machine.
+  - It performs key operations such as:
+    1. Calling `LoRaMacProcess()` to handle internal MAC events.
+    2. Calling `LmHandlerPackagesProcess()` to process package-specific features.
+    3. Checking if a package transmission is pending and, if so, exiting early.
+    4. For certain LoRaMAC versions, handling a scheduled uplink by sending an empty frame if an uplink is pending.
+    
+This chain ensures that after a reception window ends, the MAC state is refreshed and ready for the next transmission.
+
+### Modifying Reception Windows to Save Power
+
+- **Disabling RX Window 1:**
+  - To prevent RX Window 1 from being activated, you can comment out the call to `RxWindowSetup` in the `OnRxWindow1TimerEvent` function in the `LoRaMac.c` file.
+  - This will completely avoid activating RX1.
+
+- **Handling RX Window 2:**
+  - Before the next transmission, it is necessary to update the reception parameters as done in `OnRxWindow2TimerEvent` to allow another transmission.
+  - In particular, within `OnRxWindow2TimerEvent`, you can mimic the behavior of `OnRadioRxTimeout` so that the timer is not started and a timeout is recognized immediately.
+  - Once the timeout parameters have been set, calling `OnMacProcessNotify` will update the MAC parameters and refresh the system state, thereby enabling a new transmission.
+
+### In essence:
+- The RX windows are normally used to listen for downlinks, but you can disable one to save power.
+- You must still update the MAC state (via the timeout handling in RX2) so that the system is ready for the next transmission.
+- `OnMacProcessNotify` ensures that the LoRaMAC state machine (driven by `LmHandlerProcess`) processes these events and resets for further operation.
+
+
+
 # Conclusion
 
 This dual core architecture leverages MBMUX to facilitate efficient communication between the CM4 and CM0+ cores. CM4 handles high-level application functions and data processing while CM0+ manages the time-critical LoRa transmission. This division of tasks improves system responsiveness and ensures that radio operations do not interrupt or delay application-level processing.
