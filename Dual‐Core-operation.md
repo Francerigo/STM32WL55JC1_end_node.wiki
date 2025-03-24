@@ -124,12 +124,52 @@ This chain ensures that after a reception window ends, the MAC state is refreshe
   - In particular, within `OnRxWindow2TimerEvent`, you can mimic the behavior of `OnRadioRxTimeout` so that the timer is not started and a timeout is recognized immediately.
   - Once the timeout parameters have been set, calling `OnMacProcessNotify` will update the MAC parameters and refresh the system state, thereby enabling a new transmission.
 
+## LoRaMAC Notification and Acknowledgement Process
+
+**OnMacProcessNotify** ensures that the LoRaMAC state machine (driven by `LmHandlerProcess`) processes pending events and resets for further operation. The overall process for handling downlink notifications and acknowledgements involves both cores and a series of function calls and callbacks, as described below.
+
+### Notification Flow from CM0+ to CM4
+
+1. **CM0+ Initiates Notification:**
+   - CM0+ sends a notification to CM4 when ending reception window 2, as part of its transmission cycle.
+   - The notification flow follows this sequence:
+     - `LmHandlerProcess` → `LoRaMacProcess` → `LoRaMacHandleRequestEvents` → `McpsConfirm` → `OnTxData_mbwrapper` → `MBMUXIF_LoraSendNotif`
+   - `MBMUXIF_LoraSendNotif` then calls `MBMUX_NotificationSnd`, which sends the notification to CM4, passing the parameter `FEAT_INFO_LORAWAN_ID`.
+
+2. **CM4 Receives the Notification:**
+   - Upon receiving the notification, CM4 triggers the callback `MBMUXIF_IsLoraNotifRcvCb` through the mailbox multiplexer.
+   - This callback sets the execution of the function `Process_Lora_Notif`.
+
+3. **Processing the Notification on CM4:**
+   - Inside `Process_Lora_Notif`, a switch-case statement checks the message ID.
+   - When `MsgId` equals `58`, like after reception window 2, the case `LMHANDLER_ON_TX_DATA_CB_ID` is selected.
+   - In this case, the following occurs:
+     - The function pointer `callback_mbwrapper.OnTxData` is set to `0x8001E01`.
+     - It is then called as follows:
+       ```c
+       callback_mbwrapper.OnTxData((LmHandlerTxParams_t *) com_buffer[0]);
+       ```
+     - This call enters the function `OnTxData` in `lora_app.c`, which:
+       - Verifies that the parameters indicate an MCPS confirmation.
+       - Restarts the transmission timer.
+     - Finally, the response buffer is cleared and an acknowledgement is sent.
+
+## Acknowledgement Flow Back to CM0+
+
+- While CM4 processes the notification, CM0+ is waiting for an acknowledgement.
+- The acknowledgement sequence on CM0+ follows this chain:
+  - `IPCC_C2_RX_C2_TX_IRQHandler` → `HAL_IPCC_TX_IRQHandler` → `IpccIfIsrTxCb` → `MBMUX_IsrAcknowledgeRcvCb` → `MBMUXIF_IsrTraceAckRcvCb`
+  - Then, `UTIL_SEQ_SetEvt` is called, which finishes the waiting for the acknowledgement.
+  - Next, `UTIL_SEQ_SetTask(... CFG_SEQ_Task_MbTraceAckRcv)` is executed, which schedules the task `MBMUXIF_TaskTraceAckRcv`.
+  - Finally, this leads to the calls:
+    - `TraceUtilCpltCallback(NULL)` followed by `TRACE_TxCpltCallback`.
+
+This sequence ensures that both cores remain synchronized during the transmission cycle, allowing the system to refresh its parameters and proceed with further transmissions.
+
 ### In essence:
-- The RX windows are normally used to listen for downlinks, but you can disable one to save power.
-- You must still update the MAC state (via the timeout handling in RX2) so that the system is ready for the next transmission.
-- `OnMacProcessNotify` ensures that the LoRaMAC state machine (driven by `LmHandlerProcess`) processes these events and resets for further operation.
 
-
+- The RX windows are normally used to listen for downlinks, but you can disable one to save power (commenting, in `LoRaMac.c` under `OnRxWindow1TimerEvent`, the line with the `RxWindowSetup` function).
+- You must still update the MAC state (via the timeout handling in RX2) so that the system is ready for the next transmission. To do that, substitute `RxWindowSetup` with `OnRadioRxTimeout` (in `LoRaMac.c` under `OnRxWindow2TimerEvent`).
 
 # Conclusion
 
