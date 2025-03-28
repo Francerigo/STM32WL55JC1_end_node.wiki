@@ -174,3 +174,10 @@ This sequence ensures that both cores remain synchronized during the transmissio
 # Conclusion
 
 This dual core architecture leverages MBMUX to facilitate efficient communication between the CM4 and CM0+ cores. CM4 handles high-level application functions and data processing while CM0+ manages the time-critical LoRa transmission. This division of tasks improves system responsiveness and ensures that radio operations do not interrupt or delay application-level processing.
+
+
+An issue is that the CM4 core is re-enabling the comparator interrupt—which triggers ADC acquisitions—before the CM0+ core has received and processed the final acknowledgement. As a result, CM4 resumes ADC operations while the CM0+ is still waiting for that ACK, leading to a timing conflict.
+Instead of re-enabling the comparator interrupt immediately after transmission of the ack (inside Process_Lora_Notif), the user can add a controlled delay (using a non-blocking timer or waiting for a specific event) on CM4. This ensures that the ACK is fully processed by CM0+ before ADC acquisitions resume. The code in this github repository uses a 100 ms delay after Process_Lora_Notif, before reenabling the comparator interrupt. This delay allows the CM0+ to receive and process the ack.
+
+
+
