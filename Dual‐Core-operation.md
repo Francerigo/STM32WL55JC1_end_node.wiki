@@ -180,4 +180,8 @@ An issue is that the CM4 core is re-enabling the comparator interrupt—which tr
 Instead of re-enabling the comparator interrupt immediately after transmission of the ack (inside Process_Lora_Notif), the user can add a controlled delay (using a non-blocking timer or waiting for a specific event) on CM4. This ensures that the ACK is fully processed by CM0+ before ADC acquisitions resume. The code in this github repository uses a 100 ms delay after Process_Lora_Notif, before reenabling the comparator interrupt. This delay allows the CM0+ to receive and process the ack.
 
 
+When using low power you first enable low power in both sys_conf in both cores ( and also reset the DEBUGGER_ENABLED flag)
+Then you need to go to stm32_lpm_if.c and, when exiting stopMode, reinitialize the ADC in CM4. Use MX_ADC_Init and not HAL_ADC_Init, because the stop2 mode clears some registers that need to be restored.
+
+
 
