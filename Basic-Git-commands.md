@@ -15,7 +15,7 @@
 - **Switch to an existing branch**:
 `git checkout branch-name`
 Be careful because, if you are looking to your local git folder, whenever you switch branch, also the local folder will visualize only the files present in the branch you are in. Therefore, if you are in a certain branch, you can modify the files in it without affecting the other branches.
-Moreover, do not keep locally the git folder open in windows, because otherwise, whenever you move between branches, windows is not able to correctly update what you are seeing inside it. Keep it closed locally, and just work with the terminal!
+Moreover, do not keep locally the git folder open in windows, because otherwise, whenever you move between branches, windows is not able to correctly update what you are seeing inside it. Keep it closed locally, and just work with the terminal! Also, to be sure collisions are avoided, in STM32CubeIDE, keep closed the project you are not working on (right click -> delete, before changing branch) as indeed whenever you change branch, the project kind of disappears from local memory, and STM32CubeIDE is not able to track it. Whenever reopening a project after moving to the branch it is in, simply it will reappear in the git initialized folder, and you may reopen in in STM32CubeIDE through File -> Open Projects from File System... -> Directory -> <select you project directory>
 
 - **Create and switch to a new branch**:
 `git checkout -b new-branch-name`
