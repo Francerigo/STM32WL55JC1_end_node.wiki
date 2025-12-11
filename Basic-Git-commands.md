@@ -14,6 +14,7 @@
 
 - **Switch to an existing branch**:
 `git checkout branch-name`
+Be careful because, if you are looking to your local git folder, whenever you switch branch, also the local folder will visualize only the files present in the branch you are in. Therefore, if you are in a certain branch, you can modify the files in it without affecting the other branches.
 
 - **Create and switch to a new branch**:
 `git checkout -b new-branch-name`
